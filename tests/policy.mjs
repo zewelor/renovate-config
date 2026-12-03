@@ -32,8 +32,9 @@ for (const dep of [
   { manager: 'github-actions', datasource: 'github-tags', packageName: 'renovate', depName: 'renovate' },
 ]) assert.equal((await apply(repoConfig, { ...dep, updateType: 'minor' })).automerge, false, JSON.stringify(dep));
 
-for (const updateType of ['major', 'minor', 'patch', 'pin', 'digest']) {
+for (const updateType of ['major', 'minor', 'patch', 'pin', 'pinDigest', 'digest']) {
   const result = await apply(actions, { manager: 'github-actions', depType: 'action', depName: 'actions/checkout', updateType });
+  assert.equal(result.pinDigests, true, `action ${updateType} pinning`);
   assert.equal(result.automerge, true, `action ${updateType}`);
 }
 for (const dep of [
@@ -42,7 +43,11 @@ for (const dep of [
   { manager: 'github-actions', depType: 'container', depName: 'golang' },
   { manager: 'dockerfile', depType: 'action', depName: 'golang' },
   { manager: 'github-actions', depType: 'uses-with', depName: 'go' },
-]) assert.equal((await apply(actions, dep)).automerge, false, JSON.stringify(dep));
+]) {
+  const result = await apply(actions, dep);
+  assert.equal(result.pinDigests, undefined, JSON.stringify(dep));
+  assert.equal(result.automerge, false, JSON.stringify(dep));
+}
 
 for (const dep of [
   { manager: 'gomod', depType: 'golang', depName: 'go' },

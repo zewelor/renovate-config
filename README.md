@@ -2,9 +2,10 @@
 
 Independently selectable presets for repositories that adopt this policy:
 
-- `github-actions` enables automerge for dependencies extracted by the
-  `github-actions` manager as `action`, including major updates. It does not
-  configure how merging is performed or required CI checks.
+- `github-actions` pins external actions to full commit SHAs and enables
+  automerge for initial pins and updates, including major updates. The rule
+  applies to dependencies extracted by the `github-actions` manager as
+  `action`. Configure merge settings and required CI checks in each repository.
 - `go` groups the extracted Go module directive, toolchain, Go build images,
   setup-go and mise declarations named `go`, `golang` or
   `docker.io/library/golang`; bumps the `go` directive in `go.mod`; and enables
