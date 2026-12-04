@@ -1,0 +1,7 @@
+{
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "addLabels": ["security"],
+    "automerge": false
+  }
+}

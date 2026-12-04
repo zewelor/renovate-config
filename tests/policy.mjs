@@ -11,6 +11,13 @@ const { getDatasources } = await import(pathToFileURL(`${root}/dist/modules/data
 const { extractPackageFile: extractCompose } = await import(pathToFileURL(`${root}/dist/modules/manager/docker-compose/index.js`));
 const { lookupUpdates } = await import(pathToFileURL(`${root}/dist/workers/repository/process/lookup/index.js`));
 const { applyPackageRules } = await import(pathToFileURL(`${root}/dist/util/package-rules/index.js`));
+const { mergeChildConfig } = await import(pathToFileURL(`${root}/dist/config/utils.js`));
+const { default: platforms } = await import(pathToFileURL(`${root}/dist/modules/platform/api.js`));
+const { setPlatformApi } = await import(pathToFileURL(`${root}/dist/modules/platform/index.js`));
+const { isLimitReached, setCount } = await import(pathToFileURL(`${root}/dist/workers/global/limits.js`));
+const { detectVulnerabilityAlerts } = await import(pathToFileURL(`${root}/dist/workers/repository/init/vulnerability.js`));
+const { isScheduledNow } = await import(pathToFileURL(`${root}/dist/workers/repository/update/branch/schedule.js`));
+const { Settings } = require('luxon');
 const actions = JSON.parse(await readFile(new URL('../presets/github-actions.json', import.meta.url)));
 const go = JSON.parse(await readFile(new URL('../presets/go.json', import.meta.url)));
 const postgresql18 = JSON.parse(await readFile(new URL('../presets/postgresql-18.json', import.meta.url)));
@@ -126,5 +133,72 @@ try {
 } finally {
   docker.getReleases = prevGetReleases;
   docker.getDigest = prevGetDigest;
+}
+const security = JSON.parse(await readFile(new URL('../presets/security.json', import.meta.url)));
+const vulnerableModule = 'example.com/affected';
+const github = platforms.get('github');
+platforms.set('github', {
+  ...github,
+  getVulnerabilityAlerts: async () => [{
+    security_advisory: { identifiers: [], summary: 'Test advisory', description: '', severity: 'high' },
+    security_vulnerability: {
+      package: { ecosystem: 'go', name: vulnerableModule },
+      first_patched_version: { identifier: 'v1.0.1' },
+      severity: 'high',
+    },
+  }],
+});
+setPlatformApi('github');
+const goDatasource = getDatasources().get('go');
+const getGoReleases = goDatasource.getReleases;
+const now = Settings.now;
+try {
+  Settings.now = () => Date.parse('2026-01-02T12:00:00Z');
+  goDatasource.getReleases = async () => ({
+    releases: ['v1.0.0', 'v1.0.1', 'v1.1.0'].map(version => ({ version, releaseTimestamp: '2026-01-02T08:00:00Z' })),
+  });
+  const baseConfig = mergeChildConfig(getConfig(), security);
+  const config = await detectVulnerabilityAlerts({
+    ...baseConfig,
+    timezone: 'UTC',
+    prConcurrentLimit: 1,
+    prHourlyLimit: 1,
+    packageRules: [{
+      matchManagers: ['gomod'],
+      schedule: ['* * 1 * *'],
+      minimumReleaseAge: '7 days',
+      groupName: 'Go dependencies',
+      automerge: true,
+    }],
+  });
+  const moduleConfig = depName => applyPackageRules({
+    ...config, depName, packageName: depName, manager: 'gomod', datasource: 'go', versioning: 'semver', currentValue: 'v1.0.0',
+  });
+  const fix = await moduleConfig(vulnerableModule);
+  const routine = await moduleConfig('example.com/routine');
+  assert.equal(fix.isVulnerabilityAlert, true);
+  assert.equal(fix.automerge, false, 'security fixes require manual merge');
+  assert.deepEqual(fix.addLabels, ['security']);
+  assert.equal(fix.groupName, null);
+  assert.equal(fix.minimumReleaseAge, null);
+  assert.equal(fix.prCreation, 'immediate');
+  assert.equal(isScheduledNow(fix), true);
+  const { updates } = (await lookupUpdates(fix)).unwrap().val;
+  assert.deepEqual(updates.map(update => update.newValue), ['v1.0.1']);
+
+  assert.equal(routine.isVulnerabilityAlert, undefined);
+  assert.equal(routine.automerge, true);
+  assert.equal(routine.groupName, 'Go dependencies');
+  assert.equal(routine.minimumReleaseAge, '7 days');
+  assert.equal(isScheduledNow(routine), false);
+  setCount('ConcurrentPRs', 1);
+  setCount('HourlyPRs', 1);
+  assert.equal(isLimitReached('ConcurrentPRs', { ...fix, upgrades: [fix] }), false);
+  assert.equal(isLimitReached('ConcurrentPRs', { ...routine, upgrades: [routine] }), true);
+} finally {
+  platforms.set('github', github);
+  setPlatformApi('github');
+  goDatasource.getReleases = getGoReleases;
+  Settings.now = now;
 }
 console.log('Policy cases passed');

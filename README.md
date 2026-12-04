@@ -6,6 +6,9 @@ Independently selectable presets for repositories that adopt this policy:
   automerge for initial pins and updates, including major updates. The rule
   applies to dependencies extracted by the `github-actions` manager as
   `action`. Configure merge settings and required CI checks in each repository.
+- `security` adds a security label and requires manual merge for Renovate's
+  GitHub vulnerability PRs. Renovate's native defaults skip ordinary update
+  schedules, release-age delays, groups, and PR limits for these fixes.
 - `go` groups the extracted Go module directive, toolchain, Go build images,
   setup-go and mise declarations named `go`, `golang` or
   `docker.io/library/golang`; bumps the `go` directive in `go.mod`; and enables
@@ -57,6 +60,7 @@ entry point. By default, follow the preset repository's default branch:
     "config:recommended",
     "github>zewelor/renovate-config//presets/github-actions",
     "github>zewelor/renovate-config//presets/go",
+    "github>zewelor/renovate-config//presets/security",
     "github>zewelor/renovate-config//presets/annotations",
     "github>zewelor/renovate-config//presets/k3s-stable",
     "github>zewelor/renovate-config//presets/nginx-stable",
@@ -96,6 +100,19 @@ Use `ubuntu-latest` in workflows unless a specific requirement justifies a
 runner exception. CI for Go projects should run `go mod tidy -diff` for each
 module. Neither workflow runner nor CI checks are configured by these presets.
 Do not add version declarations solely to make a group.
+
+## Security updates
+
+Enable the GitHub dependency graph and Dependabot alerts. Grant the installed
+Renovate app read access to Dependabot alerts. Confirm a Renovate security PR
+outside the routine update window before switching PR authors. Disable
+Dependabot security updates only once Renovate covers the relevant dependencies,
+and keep Dependabot alerts enabled.
+
+The preset applies to advisories GitHub reports for dependencies Renovate can
+match. Keep existing remediation for dependencies outside that coverage. Helm
+charts and OCI images need separate verification of the versions they ship.
+See the [Renovate vulnerability alerts documentation](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts).
 
 ## NGINX Stable images
 
