@@ -6,9 +6,9 @@ Independently selectable presets for repositories that adopt this policy:
   automerge for initial pins and updates, including major updates. The rule
   applies to dependencies extracted by the `github-actions` manager as
   `action`. Configure merge settings and required CI checks in each repository.
-- `security` adds a security label and requires manual merge for Renovate's
-  GitHub vulnerability PRs. Renovate's native defaults skip ordinary update
-  schedules, release-age delays, groups, and PR limits for these fixes.
+- `security` labels GitHub vulnerability PRs and lets Renovate merge them once
+  their checks pass. Renovate's native defaults skip ordinary update schedules,
+  release-age delays, groups, and PR limits when creating these fixes.
 - `go` groups the extracted Go module directive, toolchain, Go build images,
   setup-go and mise declarations named `go`, `golang` or
   `docker.io/library/golang`; bumps the `go` directive in `go.mod`; and enables
@@ -108,6 +108,10 @@ Renovate app read access to Dependabot alerts. Confirm a Renovate security PR
 outside the routine update window before switching PR authors. Disable
 Dependabot security updates only once Renovate covers the relevant dependencies,
 and keep Dependabot alerts enabled.
+
+The preset uses PR automerge and lets Renovate evaluate the checks. Repositories
+that require manual review for security fixes can set
+`"vulnerabilityAlerts": { "automerge": false }` in their own configuration.
 
 The preset applies to advisories GitHub reports for dependencies Renovate can
 match. Keep existing remediation for dependencies outside that coverage. Helm

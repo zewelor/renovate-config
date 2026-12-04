@@ -2,6 +2,9 @@
   "vulnerabilityAlerts": {
     "enabled": true,
     "addLabels": ["security"],
-    "automerge": false
+    "automerge": true,
+    "automergeType": "pr",
+    "platformAutomerge": false,
+    "ignoreTests": false
   }
 }

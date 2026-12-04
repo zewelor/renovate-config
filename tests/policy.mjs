@@ -17,6 +17,7 @@ const { setPlatformApi } = await import(pathToFileURL(`${root}/dist/modules/plat
 const { isLimitReached, setCount } = await import(pathToFileURL(`${root}/dist/workers/global/limits.js`));
 const { detectVulnerabilityAlerts } = await import(pathToFileURL(`${root}/dist/workers/repository/init/vulnerability.js`));
 const { isScheduledNow } = await import(pathToFileURL(`${root}/dist/workers/repository/update/branch/schedule.js`));
+const { resolveBranchStatus } = await import(pathToFileURL(`${root}/dist/workers/repository/update/branch/status-checks.js`));
 const { Settings } = require('luxon');
 const actions = JSON.parse(await readFile(new URL('../presets/github-actions.json', import.meta.url)));
 const go = JSON.parse(await readFile(new URL('../presets/go.json', import.meta.url)));
@@ -137,8 +138,10 @@ try {
 const security = JSON.parse(await readFile(new URL('../presets/security.json', import.meta.url)));
 const vulnerableModule = 'example.com/affected';
 const github = platforms.get('github');
+let branchStatus = 'yellow';
 platforms.set('github', {
   ...github,
+  getBranchStatus: async () => branchStatus,
   getVulnerabilityAlerts: async () => [{
     security_advisory: { identifiers: [], summary: 'Test advisory', description: '', severity: 'high' },
     security_vulnerability: {
@@ -158,7 +161,7 @@ try {
     releases: ['v1.0.0', 'v1.0.1', 'v1.1.0'].map(version => ({ version, releaseTimestamp: '2026-01-02T08:00:00Z' })),
   });
   const baseConfig = mergeChildConfig(getConfig(), security);
-  const config = await detectVulnerabilityAlerts({
+  const repoPolicy = {
     ...baseConfig,
     timezone: 'UTC',
     prConcurrentLimit: 1,
@@ -168,16 +171,30 @@ try {
       schedule: ['* * 1 * *'],
       minimumReleaseAge: '7 days',
       groupName: 'Go dependencies',
-      automerge: true,
+      automerge: false,
+      automergeType: 'branch',
+      ignoreTests: true,
+      platformAutomerge: true,
     }],
-  });
-  const moduleConfig = depName => applyPackageRules({
-    ...config, depName, packageName: depName, manager: 'gomod', datasource: 'go', versioning: 'semver', currentValue: 'v1.0.0',
+  };
+  const config = await detectVulnerabilityAlerts(repoPolicy);
+  const moduleConfig = (depName, policy = config) => applyPackageRules({
+    ...policy, depName, packageName: depName, manager: 'gomod', datasource: 'go', versioning: 'semver', currentValue: 'v1.0.0',
   });
   const fix = await moduleConfig(vulnerableModule);
   const routine = await moduleConfig('example.com/routine');
+  const manualPolicy = await detectVulnerabilityAlerts(mergeChildConfig(repoPolicy, { vulnerabilityAlerts: { automerge: false } }));
+  const manual = await moduleConfig(vulnerableModule, manualPolicy);
   assert.equal(fix.isVulnerabilityAlert, true);
-  assert.equal(fix.automerge, false, 'security fixes require manual merge');
+  assert.equal(fix.automerge, true, 'security fixes default to automerge');
+  assert.equal(fix.automergeType, 'pr');
+  assert.equal(fix.platformAutomerge, false);
+  assert.equal(fix.ignoreTests, false);
+  assert.equal(manual.automerge, false, 'a repository can require manual merge for security fixes');
+  for (const status of ['yellow', 'red', 'green']) {
+    branchStatus = status;
+    assert.equal(await resolveBranchStatus('renovate/go-vulnerability', false, fix.ignoreTests), status);
+  }
   assert.deepEqual(fix.addLabels, ['security']);
   assert.equal(fix.groupName, null);
   assert.equal(fix.minimumReleaseAge, null);
@@ -187,7 +204,9 @@ try {
   assert.deepEqual(updates.map(update => update.newValue), ['v1.0.1']);
 
   assert.equal(routine.isVulnerabilityAlert, undefined);
-  assert.equal(routine.automerge, true);
+  assert.equal(routine.automerge, false);
+  assert.equal(routine.automergeType, 'branch');
+  assert.equal(routine.ignoreTests, true);
   assert.equal(routine.groupName, 'Go dependencies');
   assert.equal(routine.minimumReleaseAge, '7 days');
   assert.equal(isScheduledNow(routine), false);
