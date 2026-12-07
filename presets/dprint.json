@@ -1,0 +1,49 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.?dprint\\.jsonc?$/"
+      ],
+      "matchStrings": [
+        "\"https://plugins.dprint.dev/(?<pluginName>[^/-]+)-(?<currentValue>[^/-]+?).wasm\""
+      ],
+      "depNameTemplate": "dprint/dprint-plugin-{{{pluginName}}}",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.?dprint\\.jsonc?$/"
+      ],
+      "matchStrings": [
+        "\"https://plugins.dprint.dev/(?<user>g-plane)/(?<pluginName>[^/-]+)-(?<currentValue>[^/]+?).wasm\""
+      ],
+      "depNameTemplate": "{{{user}}}/{{{pluginName}}}",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.?dprint\\.jsonc?$/"
+      ],
+      "matchStrings": [
+        "\"https://plugins.dprint.dev/(?<user>kachick)/(?<pluginName>[^/-]+)-(?<currentValue>[^/-]+?).wasm\""
+      ],
+      "depNameTemplate": "{{{user}}}/dprint-plugin-{{{pluginName}}}",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "Update versioned npm references in dprint configs",
+      "managerFilePatterns": [
+        "/(^|/)\\.?dprint\\.jsonc?$/"
+      ],
+      "matchStrings": [
+        "\"npm:(?<depName>(?:@[\\w.-]+/)?[\\w.-]+)@(?<currentValue>[^\"/\\s@]+)\""
+      ],
+      "datasourceTemplate": "npm"
+    }
+  ]
+}

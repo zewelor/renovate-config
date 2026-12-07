@@ -15,6 +15,12 @@ Independently selectable presets for repositories that adopt this policy:
   `gomodTidy`. This raises a module's minimum supported Go version when the
   directive is updated. Grouping combines available compatible updates; it
   does not make all declarations update at the same time.
+- `dprint` updates `npm:<package>@<version>` references for scoped and
+  unscoped packages and supported WASM URLs in `dprint.json(c)` and
+  `.dprint.json(c)`. If `enabledManagers` is restricted, include `custom.regex`.
+  Keep schedules and automerge policy in the consuming repo. The WASM rules
+  come from [kachick's dprint preset 1.3.0](https://github.com/kachick/renovate-config-dprint/tree/1.3.0)
+  under the [MIT license](presets/dprint.LICENSE).
 - `ruby-version` replaces the built-in `.ruby-version` manager with a custom
   regex manager for a root-level file containing a numeric `major.minor.patch`
   version. It looks up `docker.io/library/ruby` using Docker versioning. Check
@@ -60,6 +66,7 @@ entry point. By default, follow the preset repository's default branch:
     "config:recommended",
     "github>zewelor/renovate-config//presets/github-actions",
     "github>zewelor/renovate-config//presets/go",
+    "github>zewelor/renovate-config//presets/dprint",
     "github>zewelor/renovate-config//presets/security",
     "github>zewelor/renovate-config//presets/annotations",
     "github>zewelor/renovate-config//presets/k3s-stable",

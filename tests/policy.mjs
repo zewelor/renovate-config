@@ -26,6 +26,7 @@ const rubyImages = JSON.parse(await readFile(new URL('../presets/ruby-images.jso
 const rubyVersion = JSON.parse(await readFile(new URL('../presets/ruby-version.json', import.meta.url)));
 const repoConfig = JSON.parse(await readFile(new URL('../.github/renovate.json', import.meta.url)));
 const { extractPackageFile } = await import(pathToFileURL(`${root}/dist/modules/manager/custom/regex/index.js`));
+const { getMatchingFiles } = await import(pathToFileURL(`${root}/dist/workers/repository/extract/file-match.js`));
 await init();
 const apply = (preset, dep) => applyPackageRules({ automerge: false, ...dep, packageRules: preset.packageRules });
 
@@ -104,6 +105,36 @@ for (const input of ['3.4.7\n', '3.4.7']) {
 for (const input of ['ruby-3.4.7\n', '3.4\n', '3.4.7\nother=3.4.7\n']) {
   assert.equal(extractPackageFile(input, '.ruby-version', rubyManager), null, input);
 }
+const dprint = JSON.parse(await readFile(new URL('../presets/dprint.json', import.meta.url)));
+const dprintFile = 'nested/.config/dprint/dprint.jsonc';
+const dprintFiles = ['dprint.json', 'dprint.jsonc', '.dprint.json', '.dprint.jsonc', dprintFile];
+const candidateFiles = [...dprintFiles, 'other.jsonc', 'dprint.json.bak', 'dprintXjson'];
+for (const manager of dprint.customManagers) {
+  assert.deepEqual(
+    new Set(getMatchingFiles(manager, candidateFiles)),
+    new Set(dprintFiles),
+    manager.depNameTemplate ?? manager.datasourceTemplate,
+  );
+}
+const dprintConfig = JSON.stringify({ plugins: [
+  'https://plugins.dprint.dev/markdown-0.29.0.wasm',
+  'https://plugins.dprint.dev/g-plane/pretty_yaml-0.5.1.wasm',
+  'https://plugins.dprint.dev/kachick/kdl-0.1.0.wasm',
+  'npm:@dprint/oxc@0.54.1',
+  'npm:dprint-plugin-example@1.2.3',
+  'npm:@dprint/markdown',
+  'npm:@dprint/exec@0.9.0/plugin.json@checksum',
+] });
+const dprintDeps = dprint.customManagers.flatMap(manager =>
+  extractPackageFile(dprintConfig, dprintFile, manager)?.deps ?? []);
+assert.deepEqual(dprintDeps.map(({ datasource, depName, currentValue }) => [datasource, depName, currentValue]), [
+  ['github-releases', 'dprint/dprint-plugin-markdown', '0.29.0'],
+  ['github-releases', 'g-plane/pretty_yaml', '0.5.1'],
+  ['github-releases', 'kachick/dprint-plugin-kdl', '0.1.0'],
+  ['npm', '@dprint/oxc', '0.54.1'],
+  ['npm', 'dprint-plugin-example', '1.2.3'],
+]);
+
 const pgRule = await apply(postgresql18, { datasource: 'docker', packageName: 'postgres', depName: 'postgres' });
 assert.equal(pgRule.versioning, 'docker');
 assert.equal(pgRule.allowedVersions, '/^18(?:[.-]|$)/');
