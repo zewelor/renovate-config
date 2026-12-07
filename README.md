@@ -6,8 +6,8 @@ Independently selectable presets for repositories that adopt this policy:
   automerge for initial pins and updates, including major updates. The rule
   applies to dependencies extracted by the `github-actions` manager as
   `action`. Configure merge settings and required CI checks in each repository.
-- `security` labels GitHub vulnerability PRs and lets Renovate merge them once
-  their checks pass. Renovate's native defaults skip ordinary update schedules,
+- `security` labels GitHub vulnerability PRs and follows the repository's
+  automerge settings. Renovate's native defaults skip ordinary update schedules,
   release-age delays, groups, and PR limits when creating these fixes.
 - `go` groups the extracted Go module directive, toolchain, Go build images,
   setup-go and mise declarations named `go`, `golang` or
@@ -116,13 +116,16 @@ outside the routine update window before switching PR authors. Disable
 Dependabot security updates only once Renovate covers the relevant dependencies,
 and keep Dependabot alerts enabled.
 
-The preset uses PR automerge and lets Renovate evaluate the checks. Repositories
-that require manual review for security fixes can set
-`"vulnerabilityAlerts": { "automerge": false }` in their own configuration.
+The repository controls `automerge` and `automergeType`. When automerge is
+enabled, Renovate waits for passing checks. Use `pr` when the repository
+requires pull requests. Use `branch` when CI runs on Renovate branch pushes and
+Renovate can push to the base branch. Set these options under
+`vulnerabilityAlerts` to choose a policy specifically for security fixes.
 
 The preset applies to advisories GitHub reports for dependencies Renovate can
-match. Keep existing remediation for dependencies outside that coverage. Helm
-charts and OCI images need separate verification of the versions they ship.
+match. Explicit package exclusions still apply. Keep existing remediation for
+dependencies outside that coverage. Helm charts and OCI images need separate
+verification of the versions they ship.
 See the [Renovate vulnerability alerts documentation](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts).
 
 ## NGINX Stable images

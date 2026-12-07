@@ -168,19 +168,20 @@ try {
 }
 const security = JSON.parse(await readFile(new URL('../presets/security.json', import.meta.url)));
 const vulnerableModule = 'example.com/affected';
+const excludedModule = 'example.com/excluded';
 const github = platforms.get('github');
 let branchStatus = 'yellow';
 platforms.set('github', {
   ...github,
   getBranchStatus: async () => branchStatus,
-  getVulnerabilityAlerts: async () => [{
+  getVulnerabilityAlerts: async () => [vulnerableModule, excludedModule].map(name => ({
     security_advisory: { identifiers: [], summary: 'Test advisory', description: '', severity: 'high' },
     security_vulnerability: {
-      package: { ecosystem: 'go', name: vulnerableModule },
+      package: { ecosystem: 'go', name },
       first_patched_version: { identifier: 'v1.0.1' },
       severity: 'high',
     },
-  }],
+  })),
 });
 setPlatformApi('github');
 const goDatasource = getDatasources().get('go');
@@ -194,6 +195,8 @@ try {
   const baseConfig = mergeChildConfig(getConfig(), security);
   const repoPolicy = {
     ...baseConfig,
+    automerge: true,
+    automergeType: 'branch',
     timezone: 'UTC',
     prConcurrentLimit: 1,
     prHourlyLimit: 1,
@@ -202,10 +205,11 @@ try {
       schedule: ['* * 1 * *'],
       minimumReleaseAge: '7 days',
       groupName: 'Go dependencies',
-      automerge: false,
-      automergeType: 'branch',
       ignoreTests: true,
       platformAutomerge: true,
+    }, {
+      matchPackageNames: [excludedModule],
+      enabled: false,
     }],
   };
   const config = await detectVulnerabilityAlerts(repoPolicy);
@@ -213,15 +217,18 @@ try {
     ...policy, depName, packageName: depName, manager: 'gomod', datasource: 'go', versioning: 'semver', currentValue: 'v1.0.0',
   });
   const fix = await moduleConfig(vulnerableModule);
+  const excluded = await moduleConfig(excludedModule);
   const routine = await moduleConfig('example.com/routine');
-  const manualPolicy = await detectVulnerabilityAlerts(mergeChildConfig(repoPolicy, { vulnerabilityAlerts: { automerge: false } }));
+  const manualPolicy = await detectVulnerabilityAlerts({ ...repoPolicy, automerge: false, automergeType: 'pr' });
   const manual = await moduleConfig(vulnerableModule, manualPolicy);
   assert.equal(fix.isVulnerabilityAlert, true);
-  assert.equal(fix.automerge, true, 'security fixes default to automerge');
-  assert.equal(fix.automergeType, 'pr');
+  assert.equal(fix.automerge, true);
+  assert.equal(fix.automergeType, 'branch', 'security fixes follow the repository merge mode');
   assert.equal(fix.platformAutomerge, false);
   assert.equal(fix.ignoreTests, false);
-  assert.equal(manual.automerge, false, 'a repository can require manual merge for security fixes');
+  assert.equal(manual.automerge, false, 'security fixes follow the repository automerge setting');
+  assert.equal(excluded.isVulnerabilityAlert, true);
+  assert.equal(excluded.skipReason, 'package-rules', 'explicit package exclusions apply to security fixes');
   for (const status of ['yellow', 'red', 'green']) {
     branchStatus = status;
     assert.equal(await resolveBranchStatus('renovate/go-vulnerability', false, fix.ignoreTests), status);
@@ -235,7 +242,7 @@ try {
   assert.deepEqual(updates.map(update => update.newValue), ['v1.0.1']);
 
   assert.equal(routine.isVulnerabilityAlert, undefined);
-  assert.equal(routine.automerge, false);
+  assert.equal(routine.automerge, true);
   assert.equal(routine.automergeType, 'branch');
   assert.equal(routine.ignoreTests, true);
   assert.equal(routine.groupName, 'Go dependencies');
