@@ -65,7 +65,19 @@ for (const dep of [
   { manager: 'dockerfile', depName: 'docker.io/library/golang' },
   { manager: 'github-actions', depName: 'go' },
   { manager: 'mise', depName: 'go' },
-]) assert.equal((await apply(go, dep)).groupName, 'Go toolchain', JSON.stringify(dep));
+]) {
+  const patch = await apply(go, { ...dep, updateType: 'patch', ignoreTests: true });
+  assert.equal(patch.groupName, 'Go toolchain', JSON.stringify(dep));
+  assert.equal(patch.separateMinorPatch, true, JSON.stringify(dep));
+  assert.equal(patch.automerge, true, JSON.stringify(dep));
+  assert.equal(patch.automergeType, 'pr', JSON.stringify(dep));
+  assert.equal(patch.platformAutomerge, false, JSON.stringify(dep));
+  assert.equal(patch.ignoreTests, false, JSON.stringify(dep));
+  for (const updateType of ['minor', 'major', 'digest', 'pinDigest']) {
+    assert.equal((await apply(go, { ...dep, updateType })).automerge, false, `${dep.manager} ${updateType}`);
+  }
+}
+assert.equal((await apply(go, { manager: 'gomod', depType: 'require', depName: 'example.com/go', updateType: 'patch' })).automerge, false);
 assert.equal((await apply(go, { manager: 'gomod', depType: 'golang', depName: 'go' })).rangeStrategy, 'bump');
 assert.equal((await apply(go, { manager: 'gomod', depType: 'toolchain', depName: 'go' })).rangeStrategy, undefined);
 assert.equal((await apply(go, { manager: 'gomod', depType: 'require', depName: 'example.com/go' })).groupName, undefined);
