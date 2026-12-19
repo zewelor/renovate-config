@@ -28,8 +28,8 @@
       "matchPackageNames": ["renovate"],
       "rangeStrategy": "update-lockfile",
       "schedule": ["* * * * 1"],
-      "updateNotScheduled": false,
-      "automerge": true
+      "automerge": true,
+      "automergeType": "branch"
     }
   ]
 }

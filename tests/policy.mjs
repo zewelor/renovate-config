@@ -32,8 +32,10 @@ const apply = (preset, dep) => applyPackageRules({ automerge: false, ...dep, pac
 
 for (const updateType of ['minor', 'patch', 'major']) {
   const dep = { manager: 'npm', datasource: 'npm', packageName: 'renovate', depName: 'renovate', updateType };
-  const result = await apply(repoConfig, dep);
+  const result = await apply(repoConfig, { ...getConfig(), ...dep });
   assert.equal(result.automerge, true, `renovate ${updateType}`);
+  assert.equal(result.automergeType, 'branch');
+  assert.equal(result.updateNotScheduled, true);
   assert.equal(result.rangeStrategy, 'update-lockfile', `renovate ${updateType} range strategy`);
 }
 for (const dep of [
