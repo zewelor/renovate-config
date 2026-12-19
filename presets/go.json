@@ -5,7 +5,17 @@
     {
       "description": "Group Go toolchain, build image and CI updates",
       "matchDepNames": ["go", "golang", "docker.io/library/golang"],
-      "groupName": "Go toolchain"
+      "groupName": "Go toolchain",
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Automerge Go toolchain patches after CI",
+      "matchDepNames": ["go", "golang", "docker.io/library/golang"],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false,
+      "ignoreTests": false
     },
     {
       "description": "Update the minimum Go version in go.mod",
