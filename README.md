@@ -5,7 +5,10 @@ Independently selectable presets for repositories that adopt this policy:
 - `github-actions` pins external actions to full commit SHAs and enables
   automerge for initial pins and updates, including major updates. The rule
   applies to dependencies extracted by the `github-actions` manager as
-  `action`. Configure merge settings and required CI checks in each repository.
+  `action`. For `digest` and `pinDigest` only, missing timestamps do not block
+  updates while [Renovate #45236](https://github.com/renovatebot/renovate/issues/45236)
+  affects branch checks. Renovate still checks known release dates during lookup.
+  Configure merge settings and required CI checks in each repository.
 - `security` labels GitHub vulnerability PRs and follows the repository's
   automerge settings. Renovate's native defaults skip ordinary update schedules,
   release-age delays, groups, and PR limits when creating these fixes.

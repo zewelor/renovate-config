@@ -45,6 +45,8 @@ for (const updateType of ['major', 'minor', 'patch', 'pin', 'pinDigest', 'digest
   const result = await apply(actions, { manager: 'github-actions', depType: 'action', depName: 'actions/checkout', updateType });
   assert.equal(result.pinDigests, true, `action ${updateType} pinning`);
   assert.equal(result.automerge, true, `action ${updateType}`);
+  const behaviour = ['pinDigest', 'digest'].includes(updateType) ? 'timestamp-optional' : undefined;
+  assert.equal(result.minimumReleaseAgeBehaviour, behaviour, `action ${updateType} release age`);
 }
 for (const dep of [
   { manager: 'github-actions', depType: 'workflow', depName: 'owner/reusable' },
@@ -53,7 +55,8 @@ for (const dep of [
   { manager: 'dockerfile', depType: 'action', depName: 'golang' },
   { manager: 'github-actions', depType: 'uses-with', depName: 'go' },
 ]) {
-  const result = await apply(actions, dep);
+  const result = await apply(actions, { ...dep, updateType: 'digest' });
+  assert.equal(result.minimumReleaseAgeBehaviour, undefined, JSON.stringify(dep));
   assert.equal(result.pinDigests, undefined, JSON.stringify(dep));
   assert.equal(result.automerge, false, JSON.stringify(dep));
 }

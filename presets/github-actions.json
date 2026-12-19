@@ -7,6 +7,13 @@
       "matchDepTypes": ["action"],
       "pinDigests": true,
       "automerge": true
+    },
+    {
+      "description": "Work around missing branch timestamps for action digests (renovatebot/renovate#45236)",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "matchUpdateTypes": ["digest", "pinDigest"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
     }
   ]
 }
