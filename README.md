@@ -29,8 +29,8 @@ Independently selectable presets for repositories that adopt this policy:
   synchronization workflow and tag exceptions locally. If `enabledManagers`
   is restricted, include `custom.regex`.
 - `k3s-stable` defines the `custom.k3sStable` datasource from the K3s stable
-  channel and disables minimum release age for it because the channel does not
-  provide release timestamps. Consumers define their own managers, version
+  channel. It preserves the consumer’s minimum release age and allows updates
+  when the channel omits release timestamps. Consumers define their own managers, version
   parsing, schedules and automerge rules. Availability in this channel does not
   by itself verify compatibility with a project's deployment.
 - `nginx-stable` follows the current NGINX Stable line for the Docker Official

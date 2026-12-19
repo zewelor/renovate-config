@@ -21,7 +21,9 @@ const missing = await jsonata(datasource.transformTemplates[0]).evaluate({ data:
 assert.equal(missing.releases[0].version, undefined);
 
 const apply = (datasourceName, rules = preset.packageRules) => applyPackageRules({ datasource: datasourceName, minimumReleaseAge: '7 days', packageRules: rules });
-assert.equal((await apply('custom.k3sStable')).minimumReleaseAge, null);
-assert.equal((await apply('github-releases')).minimumReleaseAge, '7 days');
+const stable = await apply('custom.k3sStable');
+assert.equal(stable.minimumReleaseAge, '7 days');
+assert.equal(stable.minimumReleaseAgeBehaviour, 'timestamp-optional');
+assert.equal((await apply('github-releases')).minimumReleaseAgeBehaviour, undefined);
 assert.equal((await apply('custom.k3sStable', [...preset.packageRules, { matchDatasources: ['custom.k3sStable'], minimumReleaseAge: '2 days' }])).minimumReleaseAge, '2 days');
 console.log('K3s stable cases passed');

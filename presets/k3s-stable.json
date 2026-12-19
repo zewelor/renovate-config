@@ -13,7 +13,7 @@
     {
       "description": "The K3s stable datasource does not provide a release timestamp",
       "matchDatasources": ["custom.k3sStable"],
-      "minimumReleaseAge": null
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
     }
   ]
 }
