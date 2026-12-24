@@ -17,7 +17,10 @@ Independently selectable presets for repositories that adopt this policy:
   `docker.io/library/golang`; bumps the `go` directive in `go.mod`; and enables
   `gomodTidy`. This raises a module's minimum supported Go version when the
   directive is updated. Grouping combines available compatible updates; it
-  does not make all declarations update at the same time.
+  does not make all declarations update at the same time. Patches are kept
+  separate from minor updates and are eligible for Renovate-managed PR
+  automerge after CI. Digest-only, minor and major updates do not gain
+  automerge from this preset. Set required CI checks in each consuming repo.
 - `dprint` updates `npm:<package>@<version>` references for scoped and
   unscoped packages and supported WASM URLs in `dprint.json(c)` and
   `.dprint.json(c)`. If `enabledManagers` is restricted, include `custom.regex`.
