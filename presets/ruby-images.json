@@ -4,13 +4,13 @@
     {
       "description": "Pin Ruby image digests",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["dhi.io/ruby", "ghcr.io/zewelor/ruby"],
+      "matchPackageNames": ["ruby", "dhi.io/ruby", "ghcr.io/zewelor/ruby"],
       "pinDigests": true
     },
     {
       "description": "Automerge Ruby image digest and patch updates after required checks",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["dhi.io/ruby", "ghcr.io/zewelor/ruby"],
+      "matchPackageNames": ["ruby", "dhi.io/ruby", "ghcr.io/zewelor/ruby"],
       "matchUpdateTypes": ["digest", "patch"],
       "automerge": true,
       "automergeType": "branch"

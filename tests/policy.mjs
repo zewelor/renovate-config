@@ -76,7 +76,7 @@ assert.equal((await apply(go, { manager: 'gomod', depType: 'toolchain', depName:
 assert.equal((await apply(go, { manager: 'gomod', depType: 'require', depName: 'example.com/go' })).groupName, undefined);
 const exception = await applyPackageRules({ manager: 'github-actions', depType: 'action', depName: 'actions/checkout', packageName: 'actions/checkout', packageRules: [...actions.packageRules, { matchPackageNames: ['actions/checkout'], automerge: false }] });
 assert.equal(exception.automerge, false, 'a later local exception overrides the preset');
-for (const packageName of ['dhi.io/ruby', 'ghcr.io/zewelor/ruby']) {
+for (const packageName of ['ruby', 'dhi.io/ruby', 'ghcr.io/zewelor/ruby']) {
   for (const updateType of ['digest', 'pinDigest', 'patch', 'minor', 'major']) {
     const result = await apply(rubyImages, { datasource: 'docker', packageName, depName: packageName, updateType });
     assert.equal(result.pinDigests, true, `${packageName} pinning`);
@@ -90,7 +90,7 @@ for (const packageName of ['dhi.io/ruby', 'ghcr.io/zewelor/ruby']) {
 }
 for (const dep of [
   { datasource: 'docker', packageName: 'ghcr.io/zewelor/ruby-other', depName: 'ghcr.io/zewelor/ruby-other' },
-  { datasource: 'docker', packageName: 'ruby', depName: 'ruby' },
+  { datasource: 'docker', packageName: 'example.com/ruby', depName: 'example.com/ruby' },
   { datasource: 'npm', packageName: 'dhi.io/ruby', depName: 'dhi.io/ruby' },
 ]) {
   const result = await apply(rubyImages, { ...dep, updateType: 'digest' });

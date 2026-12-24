@@ -49,7 +49,7 @@ Independently selectable presets for repositories that adopt this policy:
   scalar matcher described below. Keep datasource definitions, schedules and
   automerge rules in separate presets or local configuration. If
   `enabledManagers` is restricted, include `custom.regex`.
-- `ruby-images` pins digests for `dhi.io/ruby` and `ghcr.io/zewelor/ruby`
+- `ruby-images` pins digests for `ruby`, `dhi.io/ruby` and `ghcr.io/zewelor/ruby`
   and enables automerge for `digest` and `patch` updates. It does not enable
   automerge for the initial `pinDigest`, minor or major updates; inherited and
   local rules still apply. Automerge uses `branch` as the shared default, so Ruby
